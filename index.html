@@ -3,13 +3,15 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>每日自律打卡</title>
+    <title>每日打卡</title>
     <style>
         :root {
             --primary: #4CAF50;
+            --secondary: #2196F3;
             --bg: #f4f7f6;
             --card: #ffffff;
             --text: #333;
+            --gray: #888;
         }
 
         body {
@@ -20,40 +22,57 @@
             justify-content: center;
             padding: 20px;
             margin: 0;
+            min-height: 100vh;
         }
 
         .container {
             background: var(--card);
             width: 100%;
-            max-width: 400px;
+            max-width: 420px;
             padding: 25px;
-            border-radius: 15px;
-            box-shadow: 0 10px 25px rgba(0,0,0,0.05);
+            border-radius: 16px;
+            box-shadow: 0 10px 30px rgba(0,0,0,0.08);
+            position: relative;
         }
 
+        /* 顶部栏 */
         header {
-            text-align: center;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
             margin-bottom: 25px;
         }
 
-        h1 { margin: 0; font-size: 24px; color: #2c3e50; }
-        .date { color: #888; font-size: 14px; margin-top: 5px; }
+        .title-area h1 { margin: 0; font-size: 22px; color: #2c3e50; }
+        .date { color: var(--gray); font-size: 13px; margin-top: 4px; }
+        
+        .history-btn {
+            background: transparent;
+            border: 1px solid #ddd;
+            color: var(--secondary);
+            padding: 5px 12px;
+            border-radius: 20px;
+            font-size: 13px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .history-btn:hover { background: #e3f2fd; border-color: var(--secondary); }
 
         /* 进度条 */
         .progress-container {
             background-color: #eee;
             border-radius: 10px;
-            height: 10px;
-            margin: 20px 0;
+            height: 12px;
+            margin: 20px 0 10px 0;
             overflow: hidden;
         }
         .progress-bar {
             background-color: var(--primary);
             height: 100%;
             width: 0%;
-            transition: width 0.3s ease;
+            transition: width 0.5s cubic-bezier(0.4, 0, 0.2, 1);
         }
-        .progress-text { text-align: center; font-size: 12px; color: #666; margin-bottom: 20px; }
+        .progress-text { text-align: center; font-size: 12px; color: var(--gray); margin-bottom: 25px; }
 
         /* 输入框 */
         .input-group {
@@ -63,33 +82,38 @@
         }
         input[type="text"] {
             flex: 1;
-            padding: 10px;
-            border: 1px solid #ddd;
-            border-radius: 8px;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 10px;
             outline: none;
+            font-size: 15px;
+            transition: border 0.2s;
         }
+        input[type="text"]:focus { border-color: var(--primary); }
         button.add-btn {
             background: var(--primary);
             color: white;
             border: none;
-            padding: 10px 20px;
-            border-radius: 8px;
+            padding: 0 20px;
+            border-radius: 10px;
             cursor: pointer;
             font-weight: bold;
+            font-size: 20px;
         }
 
-        /* 列表 */
-        ul { list-style: none; padding: 0; }
+        /* 任务列表 */
+        ul { list-style: none; padding: 0; margin: 0; }
         li {
             display: flex;
             align-items: center;
             justify-content: space-between;
-            padding: 12px 0;
-            border-bottom: 1px solid #f0f0f0;
+            padding: 14px 10px;
+            border-bottom: 1px solid #f5f5f5;
             transition: all 0.2s;
+            border-radius: 8px;
         }
-        li:last-child { border-bottom: none; }
-
+        li:hover { background-color: #fafafa; }
+        
         .task-content {
             display: flex;
             align-items: center;
@@ -98,15 +122,17 @@
         }
 
         .custom-checkbox {
-            width: 20px;
-            height: 20px;
+            width: 22px;
+            height: 22px;
             border: 2px solid #ddd;
-            border-radius: 50%;
-            margin-right: 12px;
+            border-radius: 6px;
+            margin-right: 15px;
             display: flex;
             align-items: center;
             justify-content: center;
             transition: all 0.2s;
+            color: white;
+            font-size: 14px;
         }
 
         li.completed .custom-checkbox {
@@ -115,7 +141,7 @@
         }
         li.completed span {
             text-decoration: line-through;
-            color: #aaa;
+            color: #bbb;
         }
         
         .delete-btn {
@@ -124,20 +150,63 @@
             border: none;
             cursor: pointer;
             font-size: 18px;
-            padding: 0 10px;
+            padding: 5px;
+            opacity: 0.5;
         }
+        .delete-btn:hover { opacity: 1; }
 
-        /* 重置按钮 */
+        /* 底部操作 */
         .reset-btn {
             display: block;
             width: 100%;
-            padding: 12px;
-            background-color: #f1f3f5;
-            color: #666;
+            padding: 15px;
+            background-color: #333;
+            color: #fff;
             border: none;
-            border-radius: 8px;
-            margin-top: 30px;
+            border-radius: 12px;
+            margin-top: 35px;
             cursor: pointer;
+            font-size: 15px;
+            font-weight: 500;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.1);
+        }
+        .reset-btn:active { transform: scale(0.98); }
+
+        /* 历史记录弹层 (简单的覆盖层) */
+        #historyPanel {
+            display: none;
+            margin-top: 20px;
+            border-top: 2px dashed #eee;
+            padding-top: 20px;
+            max-height: 300px;
+            overflow-y: auto;
+        }
+        
+        .history-item {
+            background: #f9f9f9;
+            padding: 12px;
+            border-radius: 8px;
+            margin-bottom: 10px;
+            font-size: 14px;
+        }
+        .history-header {
+            display: flex;
+            justify-content: space-between;
+            font-weight: bold;
+            color: #555;
+            margin-bottom: 5px;
+        }
+        .history-details {
+            font-size: 12px;
+            color: #888;
+            padding-left: 5px;
+        }
+        .tag-score {
+            background: #e8f5e9;
+            color: var(--primary);
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-size: 12px;
         }
     </style>
 </head>
@@ -145,8 +214,11 @@
 
 <div class="container">
     <header>
-        <h1><(￣︶￣)↗每日打卡</h1>
-        <div class="date" id="currentDate"></div>
+        <div class="title-area">
+            <h1>每日打卡q(≧▽≦q)</h1>
+            <div class="date" id="currentDate"></div>
+        </div>
+        <button class="history-btn" onclick="toggleHistory()">📅 历史记录</button>
     </header>
 
     <div class="progress-container">
@@ -155,36 +227,49 @@
     <div class="progress-text" id="progressText">完成度 0%</div>
 
     <div class="input-group">
-        <input type="text" id="taskInput" placeholder="输入新习惯 (如: 阅读30分钟)">
-        <button class="add-btn" onclick="addTask()">添加</button>
+        <input type="text" id="taskInput" placeholder="输入新习惯 (如：阅读30分钟)">
+        <button class="add-btn" onclick="addTask()">+</button>
     </div>
 
-    <ul id="taskList">
-        </ul>
+    <ul id="taskList"></ul>
 
-    <button class="reset-btn" onclick="resetDay()">🔄 开启新的一天╰(*°▽°*)╯</button>
+    <button class="reset-btn" onclick="archiveAndReset()">🌙 结束今日，开启新一天╰(*°▽°*)╯</button>
+
+    <div id="historyPanel">
+        <h3 style="margin:0 0 15px 0; font-size:16px; color:#333;">📜 过去的时间线</h3>
+        <div id="historyList"></div>
+    </div>
 </div>
 
 <script>
-    // 初始化日期
+    // === 1. 初始化数据 ===
     const dateOptions = { year: 'numeric', month: 'long', day: 'numeric', weekday: 'long' };
-    document.getElementById('currentDate').innerText = new Date().toLocaleDateString('zh-CN', dateOptions);
+    const todayStr = new Date().toLocaleDateString('zh-CN', dateOptions);
+    document.getElementById('currentDate').innerText = todayStr;
 
-    // 从本地存储加载任务，如果没有则使用默认值
-    let tasks = JSON.parse(localStorage.getItem('dailyHabits')) || [
+    // 当前任务列表
+    let tasks = JSON.parse(localStorage.getItem('dailyTasks')) || [
         { text: "早起", done: false },
         { text: "运动", done: false },
         { text: "阅读", done: false }
     ];
 
-    const taskList = document.getElementById('taskList');
+    // 历史记录列表
+    let history = JSON.parse(localStorage.getItem('habitHistory')) || [];
+
+    // DOM 元素
+    const taskListEl = document.getElementById('taskList');
     const taskInput = document.getElementById('taskInput');
     const progressBar = document.getElementById('progressBar');
     const progressText = document.getElementById('progressText');
+    const historyPanel = document.getElementById('historyPanel');
+    const historyListEl = document.getElementById('historyList');
 
-    // 渲染函数
+    // === 2. 核心逻辑函数 ===
+
+    // 渲染今日任务
     function render() {
-        taskList.innerHTML = '';
+        taskListEl.innerHTML = '';
         let completedCount = 0;
 
         tasks.forEach((task, index) => {
@@ -192,7 +277,6 @@
             
             const li = document.createElement('li');
             li.className = task.done ? 'completed' : '';
-            
             li.innerHTML = `
                 <div class="task-content" onclick="toggleTask(${index})">
                     <div class="custom-checkbox">${task.done ? '✔' : ''}</div>
@@ -200,11 +284,11 @@
                 </div>
                 <button class="delete-btn" onclick="deleteTask(${index})">×</button>
             `;
-            taskList.appendChild(li);
+            taskListEl.appendChild(li);
         });
 
         updateProgress(completedCount);
-        saveData();
+        localStorage.setItem('dailyTasks', JSON.stringify(tasks));
     }
 
     // 更新进度条
@@ -213,14 +297,11 @@
         progressBar.style.width = percentage + '%';
         progressText.innerText = `今日完成度 ${percentage}%`;
         
-        // 简单的鼓励反馈
         if(percentage === 100 && tasks.length > 0) {
-            progressText.innerText = "🎉 太棒了！今日任务全部完成！";
+            progressText.innerText = "🎉 完美！今日目标达成！";
             progressText.style.color = "#4CAF50";
-            progressText.style.fontWeight = "bold";
         } else {
-            progressText.style.color = "#666";
-            progressText.style.fontWeight = "normal";
+            progressText.style.color = "#888";
         }
     }
 
@@ -234,7 +315,7 @@
         }
     }
 
-    // 切换状态
+    // 切换完成状态
     function toggleTask(index) {
         tasks[index].done = !tasks[index].done;
         render();
@@ -242,26 +323,80 @@
 
     // 删除任务
     function deleteTask(index) {
-        if(confirm('确定不再追踪这个习惯了吗？')) {
+        if(confirm('删除此任务？')) {
             tasks.splice(index, 1);
             render();
         }
     }
 
-    // 重置所有任务状态（新的一天）
-    function resetDay() {
-        if(confirm('确定要开启新的一天吗？所有的打卡将重置。')) {
-            tasks.forEach(task => task.done = false);
-            render();
+    // === 3. 历史记录与存档功能 ===
+
+    // 存档并重置（核心功能）
+    function archiveAndReset() {
+        if(!confirm('确定要结束今天并存档吗？\n当前的完成情况将保存到历史记录中。')) return;
+
+        // 1. 计算今日数据
+        const completedCount = tasks.filter(t => t.done).length;
+        const totalCount = tasks.length;
+        const percentage = totalCount === 0 ? 0 : Math.round((completedCount / totalCount) * 100);
+        const recordDate = new Date().toLocaleDateString('zh-CN'); // 简单的日期格式
+
+        // 2. 创建历史对象
+        const dailyRecord = {
+            date: recordDate,
+            score: percentage,
+            details: tasks.map(t => t.text + (t.done ? " (✅)" : " (❌)")).join('，')
+        };
+
+        // 3. 存入历史数组 (如果今天已经存档过，则覆盖，否则新增)
+        const existingIndex = history.findIndex(h => h.date === recordDate);
+        if (existingIndex !== -1) {
+            history[existingIndex] = dailyRecord; // 更新今天已有的记录
+        } else {
+            history.unshift(dailyRecord); // 加到最前面
         }
+        localStorage.setItem('habitHistory', JSON.stringify(history));
+
+        // 4. 重置当前任务状态 (保留任务项，只重置done)
+        tasks.forEach(t => t.done = false);
+        render(); // 重新渲染页面
+        renderHistory(); // 刷新历史列表
+
+        alert('✅ 已存档！新的一天开始了，加油！');
     }
 
-    // 保存到本地存储
-    function saveData() {
-        localStorage.setItem('dailyHabits', JSON.stringify(tasks));
+    // 切换历史面板显示
+    function toggleHistory() {
+        const isHidden = historyPanel.style.display === 'none' || historyPanel.style.display === '';
+        historyPanel.style.display = isHidden ? 'block' : 'none';
+        if (isHidden) renderHistory();
     }
 
-    // 按回车键添加
+    // 渲染历史列表
+    function renderHistory() {
+        historyListEl.innerHTML = '';
+        if (history.length === 0) {
+            historyListEl.innerHTML = '<div style="text-align:center;color:#ccc;padding:20px;">暂无历史记录<br>完成第一天打卡后即可查看</div>';
+            return;
+        }
+
+        history.forEach(item => {
+            const div = document.createElement('div');
+            div.className = 'history-item';
+            div.innerHTML = `
+                <div class="history-header">
+                    <span>${item.date}</span>
+                    <span class="tag-score">完成度 ${item.score}%</span>
+                </div>
+                <div class="history-details">
+                    ${item.details.length > 50 ? item.details.substring(0, 50) + '...' : item.details}
+                </div>
+            `;
+            historyListEl.appendChild(div);
+        });
+    }
+
+    // 绑定回车键
     taskInput.addEventListener('keypress', function (e) {
         if (e.key === 'Enter') addTask();
     });
