@@ -208,6 +208,63 @@
             border-radius: 4px;
             font-size: 12px;
         }
+        
+        /* 导入导出按钮组 */
+        .import-export-buttons {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 15px;
+        }
+        
+        .import-btn, .export-btn {
+            flex: 1;
+            padding: 10px;
+            border: 1px solid #ddd;
+            border-radius: 8px;
+            background: white;
+            color: var(--secondary);
+            font-size: 14px;
+            cursor: pointer;
+            transition: all 0.2s;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            gap: 5px;
+        }
+        
+        .import-btn:hover, .export-btn:hover {
+            background: #e3f2fd;
+            border-color: var(--secondary);
+        }
+        
+        /* 文件输入隐藏 */
+        #importFile {
+            display: none;
+        }
+        
+        /* 消息提示 */
+        .message {
+            position: fixed;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: var(--primary);
+            color: white;
+            padding: 10px 20px;
+            border-radius: 8px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+            z-index: 1000;
+            opacity: 0;
+            transition: opacity 0.3s;
+        }
+        
+        .message.show {
+            opacity: 1;
+        }
+        
+        .message.error {
+            background: #ff6b6b;
+        }
     </style>
 </head>
 <body>
@@ -237,9 +294,24 @@
 
     <div id="historyPanel">
         <h3 style="margin:0 0 15px 0; font-size:16px; color:#333;">📜 过去的时间线</h3>
+        
+        <div class="import-export-buttons">
+            <button class="import-btn" onclick="importHistory()">
+                📥 导入记录
+            </button>
+            <button class="export-btn" onclick="exportHistory()">
+                📤 导出记录
+            </button>
+        </div>
+        
+        <input type="file" id="importFile" accept=".txt" onchange="handleFileSelect(event)">
+        
         <div id="historyList"></div>
     </div>
 </div>
+
+<!-- 消息提示 -->
+<div class="message" id="message"></div>
 
 <script>
     // === 1. 初始化数据 ===
@@ -264,6 +336,7 @@
     const progressText = document.getElementById('progressText');
     const historyPanel = document.getElementById('historyPanel');
     const historyListEl = document.getElementById('historyList');
+    const messageEl = document.getElementById('message');
 
     // === 2. 核心逻辑函数 ===
 
@@ -362,7 +435,7 @@
         render(); // 重新渲染页面
         renderHistory(); // 刷新历史列表
 
-        alert('✅ 已存档！新的一天开始了，加油！');
+        showMessage('✅ 已存档！新的一天开始了，加油！');
     }
 
     // 切换历史面板显示
@@ -394,6 +467,127 @@
             `;
             historyListEl.appendChild(div);
         });
+    }
+
+    // === 4. 导入导出功能 ===
+    
+    // 文件头标识
+    const FILE_HEADER = "Zerotwo chock in";
+    
+    // 显示消息提示
+    function showMessage(text, isError = false) {
+        messageEl.textContent = text;
+        messageEl.className = 'message';
+        
+        if (isError) {
+            messageEl.classList.add('error');
+        }
+        
+        messageEl.classList.add('show');
+        
+        setTimeout(() => {
+            messageEl.classList.remove('show');
+        }, 3000);
+    }
+    
+    // 导出历史记录
+    function exportHistory() {
+        if (history.length === 0) {
+            showMessage('暂无历史记录可导出', true);
+            return;
+        }
+        
+        // 构建文件内容：文件头 + JSON数据
+        const content = FILE_HEADER + "\n" + JSON.stringify(history, null, 2);
+        
+        // 创建Blob对象并下载
+        const blob = new Blob([content], { type: 'text/plain' });
+        const url = URL.createObjectURL(blob);
+        
+        // 创建下载链接
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `打卡记录_${new Date().toISOString().slice(0, 10)}.txt`;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        
+        // 释放URL对象
+        URL.revokeObjectURL(url);
+        
+        showMessage('✅ 历史记录已导出为txt文件！');
+    }
+    
+    // 触发文件选择
+    function importHistory() {
+        document.getElementById('importFile').click();
+    }
+    
+    // 处理文件选择
+    function handleFileSelect(event) {
+        const file = event.target.files[0];
+        if (!file) return;
+        
+        // 检查文件类型
+        if (!file.name.endsWith('.txt')) {
+            showMessage('❌ 请选择txt格式的文件', true);
+            return;
+        }
+        
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            try {
+                const content = e.target.result;
+                const lines = content.split('\n');
+                
+                // 检查文件头
+                if (lines[0].trim() !== FILE_HEADER) {
+                    showMessage('❌ 无效的文件格式，请使用从本应用导出的文件', true);
+                    return;
+                }
+                
+                // 解析JSON数据（去掉文件头后的所有内容）
+                const jsonStr = lines.slice(1).join('\n');
+                const importedHistory = JSON.parse(jsonStr);
+                
+                // 验证数据结构
+                if (!Array.isArray(importedHistory)) {
+                    showMessage('❌ 文件格式错误', true);
+                    return;
+                }
+                
+                // 验证每个条目的结构
+                for (let item of importedHistory) {
+                    if (!item.date || typeof item.score !== 'number' || !item.details) {
+                        showMessage('❌ 文件格式错误，缺少必要字段', true);
+                        return;
+                    }
+                }
+                
+                // 确认是否覆盖
+                if (!confirm(`导入 ${importedHistory.length} 条历史记录，将覆盖当前记录。确认导入吗？`)) {
+                    return;
+                }
+                
+                // 保存导入的数据
+                history = importedHistory;
+                localStorage.setItem('habitHistory', JSON.stringify(history));
+                
+                // 刷新显示
+                renderHistory();
+                
+                showMessage(`✅ 成功导入 ${importedHistory.length} 条历史记录！`);
+                
+            } catch (error) {
+                console.error('导入错误:', error);
+                showMessage('❌ 文件解析失败，请检查文件格式', true);
+            }
+        };
+        
+        reader.readAsText(file);
+        
+        // 重置文件输入，允许再次选择同一文件
+        event.target.value = '';
     }
 
     // 绑定回车键
